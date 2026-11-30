@@ -96,7 +96,7 @@ class StartupArchive:
             place +=1
         return "\n".join(lines) 
     
-    def ask_gemini(idea_text):
+def ask_gemini(idea_text):
         if not GEMINI_API_KEY:
             return 0, "Ошибка настройки", "Не задан GEMINI_API_KEY на сервере" 
         client = genai.Client(api_key=GEMINI_API_KEY)
@@ -132,7 +132,7 @@ class StartupArchive:
                 digits = ""
                 for ch in value:
                     if ch.isdigit():
-                        digits+=""
+                        digits+= ch
                 if digits !="":
                     score = int(digits)
                     if score > 100:
@@ -175,6 +175,40 @@ def webhook():
         send_telegram_message(chat_id,"Пришли текстовую идею стартапа!")
         return "ok",200
 
+    if text == "/start":
+        welcome = (
+            f"Привет, {user_name}\n",
+            "Я Startup Shark Bot - ИИ-инвестор\n\n",
+            "напиши мне любую идею стартапа, и я оценю ее от 1 до 100!\n",
+            "Команды: \n",
+            "/top - рейтинг лучших старапов\n",
+            "/clear - очистить рейтинг\n",
+            "/help - помощь"
+        )
+        send_telegram_message(chat_id, welcome)
+    elif text == "/help":
+        help_text =(
+            "Как пользоваться ботом: \n",
+            "1. Просто отправь сообщение с идеей стартапа \n",
+            "2. Получи оценку и разбор от ИИ-инвестора \n",
+            "3. Нажми /top, чтобы увитдеть рейтинг лучших идей!"
+        )
+        send_telegram_message(chat_id, help_text)
+    elif text == "/top":
+        board = archive.format_leaderboard()
+        send_telegram_message(chat_id, board)
+    elif text == "/clear":
+        archive.clear() 
+        send_telegram_message(chat_id, "Рейтинг старапов очищен! Можно начать новый раунд.")
+    else:
+        score,verdict,comment = ask_gemini(text)
+        new_pitch = StartupPitch(user_name, text, score, verdict, comment)
+        archive.add_pitch(new_pitch)
+        send_telegram_message(chat_id, new_pitch.format_card())
+    return "ok", 200
 
+# python bot.py
+if __name__ == "__main__":
+    app.run(debug=True, port =5000)
 
 
