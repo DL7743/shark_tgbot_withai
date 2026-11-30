@@ -51,11 +51,11 @@ class StartupPitch:
         self.verdict = verdict
         self.comment = comment
     def format_card(self):
-        return (    
-            f"СТАРТАП-ПИТЧ ОТ: {self.author}\n",
+        return (
+            f"СТАРТАП-ПИТЧ ОТ: {self.author}\n"
             f"Идея: {self.idea}\n\n"
-            f"Оценка инвестора: {self.verdict}/100\n",
-            f"Вердикт: {self.verdict}\n",
+            f"Оценка инвестора: {self.score}/100\n"
+            f"Вердикт: {self.verdict}\n"
             f"Разбор от инвестора: {self.comment}"
         )
 
@@ -112,7 +112,7 @@ def ask_gemini(idea_text):
 
         try: 
             response = client.models.generate_content(
-                model=GEMINI_API_KEY,
+                model=GEMINI_MODEL,
                 contents=prompt
             )
             raw_text = response.text or ""
@@ -127,7 +127,7 @@ def ask_gemini(idea_text):
         for line in lines:
             clean_line = line.strip()
             # for (защита от  "85/100 или 85 баллов)
-            if clean_line.startwith("SCORE: "):
+            if clean_line.startswith("SCORE: "):
                 value = clean_line.replace("SCORE:","").strip()
                 digits = ""
                 for ch in value:
@@ -139,9 +139,9 @@ def ask_gemini(idea_text):
                         score = 100
                     if score < 1:
                         score = 1
-            elif clean_line.startwith("VERDICT: "):
+            elif clean_line.startswith("VERDICT: "):
                 verdict = clean_line.replace("VERDICT:","").strip()
-            elif clean_line.startwith("COMMENT: "):
+            elif clean_line.startswith("COMMENT: "):
                 comment = clean_line.replace("COMMENT:","").strip()
         
         return score,verdict,comment
@@ -153,7 +153,8 @@ def send_telegram_message(chat_id, text):
         "text":text
     }
     try:
-        requests.post(url,json=payload, timeout=10)
+        response = requests.post(url, json=payload, timeout=10)
+        response.raise_for_status()
     except Exception as error:
         print(f"Ошибка отправки в Телеграм: {error}")
 
@@ -166,7 +167,7 @@ def webhook():
     if not data or "message" not in data:
         return "ok",200
 
-    message = data["mesaage"]
+    message = data["message"]
     chat_id = message["chat"]["id"]
     user_name = message.get("from",{}).get("first_name", "Стартерпак")    
     text = message.get("text", "").strip()
@@ -185,7 +186,7 @@ def webhook():
             "/clear - очистить рейтинг\n",
             "/help - помощь"
         )
-        send_telegram_message(chat_id, welcome)
+        send_telegram_message(chat_id, "".join(welcome))
     elif text == "/help":
         help_text =(
             "Как пользоваться ботом: \n",
@@ -193,7 +194,7 @@ def webhook():
             "2. Получи оценку и разбор от ИИ-инвестора \n",
             "3. Нажми /top, чтобы увитдеть рейтинг лучших идей!"
         )
-        send_telegram_message(chat_id, help_text)
+        send_telegram_message(chat_id, "".join(help_text))
     elif text == "/top":
         board = archive.format_leaderboard()
         send_telegram_message(chat_id, board)
