@@ -72,16 +72,9 @@ class StartupArchive:
     def get_top(self, limit=5):
         if len(self.pitches) == 0:
             return []
-
-        sorted_pitches = self.pitches.copy()
-        n = len(sorted_pitches)
-        for i in range(n):
-            for j in range(0, n-i-1):
-                if sorted_pitches[j].score < sorted_pitches[j+1].score:
-                    temp = sorted_pitches[j]
-                    sorted_pitches[j] = sorted_pitches[j+1]
-                    sorted_pitches[j+1] = temp
-        return sorted_pitches[:limit]
+        sorted_list = bubble_sort_pitches(self.pitches)
+          
+        return sorted_list[:limit]
 
     def format_leaderboard(self):
         top_list = self.get_top(5)
@@ -96,6 +89,56 @@ class StartupArchive:
             place +=1
         return "\n".join(lines) 
     
+    def format_stats(self):
+        total = len(self.pitches)
+        if total == 0:
+            return "Пока нет данных для статистики. Пришли первую идею стартапа!"
+        score_sum = 0
+        best_pitch  = self.pitches[0]
+        worst_pitch = self.pitches[0]
+        invest_count = 0
+
+        for pitch in self.pitches:
+            score_sum += pitch.score
+            if pitch.score > best_pitch.score:
+                best_pitch = pitch
+
+            if pitch.score < worst_pitch.score:
+                worst_pitch = pitch
+
+            if "Инвестирую" in pitch.verdict:
+                invest_count += 1
+
+        avg_score       = round((score_sum/total), 1)    
+        invest_percents = round((invest_count/total) * 100)
+
+        return (
+            f"Статистика группы: \n\n",
+            f"Всего идей: {total}\n",
+            f"Получили Инвестирую!: {invest_count} ({invest_percents}%)\n",
+            f"Лидер: {best_pitch.author} - {best_pitch.score}/100\n",
+            f"Самая рискованная: {worst_pitch.author} - {worst_pitch.score}/100"
+        )
+
+    def format_user_pitches(self, author_name):
+        my_list = []
+        for pitch in self.pitches:
+            if pitch.author_name == pitch.author:
+                my_list.append(pitch)
+        if len(my_list) == 0:
+            return "Пока нет ниодной вашей идеи! Напиши свою первую идею!"  
+        sorted_my_list = bubble_sort_pitches(my_list)
+        best_score = sorted_my_list[0].score
+        my_ideas = ["Мои ТОП МОИХ СТАРТАПОВ: \n"]
+        num = 1
+        for pitch in sorted_my_list:
+            my_ideas.append(f"({num}) {pitch.author} | 'Количество идей' - {len(my_list)}| 'Лучший результат' - {best_score}/100 | 'Вердикт' - {pitch.verdict}\n"
+                            f"('Комментарии' - {pitch.comment})"
+                            
+                            )   
+            num +=1
+        return "\n".join(my_ideas) 
+           
 def ask_gemini(idea_text):
         if not GEMINI_API_KEY:
             return 0, "Ошибка настройки", "Не задан GEMINI_API_KEY на сервере" 
@@ -158,8 +201,25 @@ def send_telegram_message(chat_id, text):
     except Exception as error:
         print(f"Ошибка отправки в Телеграм: {error}")
 
+def bubble_sort_pitches(items):
+    sorted_list = items.copy()
+    n = len(sorted_list)
+    for i in range(n):
+        swapped = False
+        for j in range(0, n-i-1):
+            if sorted_list[j].score < sorted_list[j+1].score:
+                temp = sorted_list[j]
+                sorted_list[j] = sorted_list[j+1]
+                sorted_list[j+1] = temp
+                swapped = True
+        if not swapped:
+            break
+    return sorted_list
+
 
 archive = StartupArchive()
+
+
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
@@ -211,5 +271,7 @@ def webhook():
 # python bot.py
 if __name__ == "__main__":
     app.run(debug=True, port =5000)
+
+    
 
 
