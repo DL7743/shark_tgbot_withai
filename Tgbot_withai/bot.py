@@ -2,6 +2,7 @@ import os
 import requests
 from flask import Flask, request
 from google import genai
+import time
 
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
@@ -41,7 +42,6 @@ def home():
     # от вышестоящего сервера
     # 503 --> Service Unavailable --> сервис временно недоступен
     # (техработы, перезагрузка сервиса)
-
 
 class StartupPitch:
     def __init__(self, author, idea, score, verdict, comment):
@@ -129,7 +129,7 @@ class StartupArchive:
             return "Пока нет ниодной вашей идеи! Напиши свою первую идею!"  
         sorted_my_list = bubble_sort_pitches(my_list)
         best_score = sorted_my_list[0].score
-        my_ideas = ["Мои ТОП МОИХ СТАРТАПОВ: \n"]
+        my_ideas = ["ТОП МОИХ СТАРТАПОВ: \n"]
         num = 1
         for pitch in sorted_my_list:
             my_ideas.append(f"({num}) {pitch.author} | 'Количество идей' - {len(my_list)}| 'Лучший результат' - {best_score}/100 | 'Вердикт' - {pitch.verdict}\n"
@@ -138,7 +138,17 @@ class StartupArchive:
                             )   
             num +=1
         return "\n".join(my_ideas) 
-           
+
+def log_speed(func):  
+    def wrapper(*args):
+        start_time = time.time()
+        result = func(*args)
+        elapsed = round(time.time() - start_time, 2)
+        print(f"[ITStep LOG] {func.__name__} отработала за {elapsed} сек.")
+        return result
+    return wrapper
+
+@log_speed
 def ask_gemini(idea_text):
         if not GEMINI_API_KEY:
             return 0, "Ошибка настройки", "Не задан GEMINI_API_KEY на сервере" 
@@ -216,10 +226,7 @@ def bubble_sort_pitches(items):
             break
     return sorted_list
 
-
 archive = StartupArchive()
-
-
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
