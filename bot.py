@@ -319,7 +319,7 @@ def webhook():
         archive.add_pitch(new_pitch)
         send_telegram_message(chat_id, new_pitch.format_card())
     return "ok", 200
-
+# добавить еще один мод
 # python bot.py
 if __name__ == "__main__":
     app.run(debug=True, port =5000)
