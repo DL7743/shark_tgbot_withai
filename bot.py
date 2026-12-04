@@ -135,10 +135,10 @@ class StartupArchive:
         invest_percents = round((invest_count/total) * 100)
 
         return (
-            f"Статистика группы: \n\n",
-            f"Всего идей: {total}\n",
-            f"Получили Инвестирую!: {invest_count} ({invest_percents}%)\n",
-            f"Лидер: {best_pitch.author} - {best_pitch.score}/100\n",
+            f"Статистика группы: \n\n"
+            f"Всего идей: {total}\n"
+            f"Получили Инвестирую!: {invest_count} ({invest_percents}%)\n"
+            f"Лидер: {best_pitch.author} - {best_pitch.score}/100\n"
             f"Самая рискованная: {worst_pitch.author} - {worst_pitch.score}/100"
         )
 
@@ -179,7 +179,7 @@ def ask_gemini(idea_text, mode = "shark"):
         role_text = get_role_prompt(mode)
       
         prompt = (
-            f"{role_text}\n",
+            f"{role_text}\n"
             "Ответь СТРОГО  в таком формате из трех строк:\n"
             "SCORE: <целое число от 1 до 100> \n"
             "VERDICT: <одна из фраз: Инвестирую! /Подумаю!/ Мимо!> \n"
