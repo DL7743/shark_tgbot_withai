@@ -145,7 +145,7 @@ class StartupArchive:
     def format_user_pitches(self, author_name):
         my_list = []
         for pitch in self.pitches:
-            if pitch.author_name == pitch.author:
+            if pitch.author == author_name:
                 my_list.append(pitch)
         if len(my_list) == 0:
             return "Пока нет ниодной вашей идеи! Напиши свою первую идею!"  
@@ -305,7 +305,7 @@ def webhook():
     elif text == "/stats" or text == "Статистика":
         send_telegram_message(chat_id, archive.format_stats()) 
     elif text == "/my" or text == "Мои идеи":
-        send_telegram_message(chat_id, archive.format_user_pitches())
+        send_telegram_message(chat_id, archive.format_user_pitches(user_name))
     elif text == "/mentor" or text == "Режим Ментора":
         user_modes[chat_id] = "mentor"
         send_telegram_message(chat_id,"Включен Режим Ментора")
@@ -313,11 +313,11 @@ def webhook():
         user_modes[chat_id] = "shark"
         send_telegram_message(chat_id,"Включен Режим Акулы")
     else:
-        current_mode = user_modes.get[chat_id, "shark"]
+        current_mode = user_modes.get(chat_id, "shark")
         score, verdict, comment = ask_gemini(text, current_mode)
         new_pitch = StartupPitch(user_name, text, score, verdict, comment, current_mode)
         archive.add_pitch(new_pitch)
-        send_telegram_message(chat_id, new_pitch.format_card())
+        send_telegram_message(chat_id, new_pitch.format_card(current_mode))
     return "ok", 200
 # добавить еще один мод
 # python bot.py
