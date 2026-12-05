@@ -19,14 +19,28 @@ def get_role_prompt(mode):
             "Ты - добрый и поддерживающий IT - ментор"
             "Хвали студента и за смелость в решениях, мягко подсказывай улучшения и вдохновляй на запуск"  
         )
-    return(
-        "Ты строгий и харизматичный венчурный инвестор из Астаны (в стиле Shark Tank)"
-        "Оценивай идею с легким юмором, ищи слабые места в бизнес-модели, но давай честный совет"
-    )
+    elif mode == "indifferent":
+        return (
+            "Ты - безразличный IT - критик"
+            "Критикуй идею с юмором, но не обидно, чтобы не отбить желание"
+        )
+    else:
+        return(
+            "Ты строгий и харизматичный венчурный инвестор из Астаны (в стиле Shark Tank)"
+            "Оценивай идею с легким юмором, ищи слабые места в бизнес-модели, но давай честный совет"
+        )
 
 
 @app.route("/", methods=["GET"])
 def home():
+    missing = []
+    if not TELEGRAM_TOKEN:
+        missing.append("TELEGRAM_TOKEN")
+    if not GEMINI_API_KEY:
+        missing.append("GEMINI_API_KEY")
+
+    if missing:
+        return f"Startup Shark Bot is not configured: {', '.join(missing)}", 503
     return "Startup Shark Bot is running!", 200
     # tcp/ip
     # 1xx -информационные 
@@ -69,9 +83,11 @@ class StartupPitch:
     def format_card(self,mode):
         if mode =="shark":
             mode_lable = "Режим Акулы"
-        else:
+        elif mode =="mentor":
             mode_lable = "Режим Ментор"
-
+        else:
+            mode_lable = "Режим Безразличного критика"
+            
         return (
             f"СТАРТАП-ПИТЧ ОТ: {self.author}\n"
             f"Стиль разбора: {mode_lable}\n"
@@ -224,6 +240,10 @@ def ask_gemini(idea_text, mode = "shark"):
         return score,verdict,comment
 
 def send_telegram_message(chat_id, text, with_menu=True):
+    if not TELEGRAM_TOKEN:
+        print("Ошибка отправки в Телеграм: TELEGRAM_TOKEN не задан")
+        return
+
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     payload = {
         "chat_id":chat_id,
@@ -235,6 +255,7 @@ def send_telegram_message(chat_id, text, with_menu=True):
             [{"text": "Топ-5"}, {"text": "Статистика"}],
             [{"text": "Мои идеи"}, {"text": "Очистить"}],
             [{"text": "Режим Акулы"}, {"text": "Режим Ментора"}],
+            [{"text": "Режим Безразличного критика"}],
             ],
             "resize_keyboard": True,
         }
@@ -312,6 +333,9 @@ def webhook():
     elif text == "/shark" or text == "Режим Акулы":
         user_modes[chat_id] = "shark"
         send_telegram_message(chat_id,"Включен Режим Акулы")
+    elif text == "/indifferent" or text == "Режим Безразличного критика":
+            user_modes[chat_id] = "indifferent"
+            send_telegram_message(chat_id,"Включен Режим Безразличного критика")
     else:
         current_mode = user_modes.get(chat_id, "shark")
         score, verdict, comment = ask_gemini(text, current_mode)
@@ -322,7 +346,18 @@ def webhook():
 # добавить еще один мод
 # python bot.py
 if __name__ == "__main__":
-    app.run(debug=True, port =5000)
+    missing = [
+        name
+        for name, value in (
+            ("TELEGRAM_TOKEN", TELEGRAM_TOKEN),
+            ("GEMINI_API_KEY", GEMINI_API_KEY),
+        )
+        if not value
+    ]
+    if missing:
+        print("ОШИБКА КОНФИГУРАЦИИ: не заданы " + ", ".join(missing))
+
+    app.run(host="0.0.0.0", debug=True, port=int(os.environ.get("PORT", "5000")))
 
     
 
